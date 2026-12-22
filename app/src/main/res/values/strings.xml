@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">StickerBridge</string>
+    <!-- Paste your Meta app ID here to enable "Add to Instagram Story" -->
+    <string name="meta_app_id"></string>
+</resources>
