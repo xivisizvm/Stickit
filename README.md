@@ -1,4 +1,4 @@
-# StickerBridge
+# Stickit
 
 Make a sticker from a photo once, then use it in WhatsApp and Instagram (Android 11+).
 
