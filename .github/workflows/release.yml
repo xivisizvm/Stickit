@@ -1,0 +1,150 @@
+name: Build and Release APK
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create or update (e.g. v2.0.0)"
+        required: true
+        default: "v2.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Resolve release tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Bundle Google Fonts (optional, best-effort)
+        run: |
+          python3 - <<'EOF'
+          import os, re, urllib.request
+          os.makedirs("app/src/main/assets/fonts", exist_ok=True)
+          fonts = {
+              "poppins": "Poppins:wght@400",
+              "poppins_bold": "Poppins:wght@700",
+              "nunito": "Nunito:wght@400",
+              "nunito_bold": "Nunito:wght@700",
+              "space_grotesk": "Space+Grotesk:wght@400",
+              "space_grotesk_bold": "Space+Grotesk:wght@700",
+              "anton": "Anton",
+              "bangers": "Bangers",
+              "lobster": "Lobster",
+              "pacifico": "Pacifico",
+              "caveat": "Caveat:wght@700",
+              "comic_neue": "Comic+Neue:wght@700",
+              "permanent_marker": "Permanent+Marker",
+              "press_start_2p": "Press+Start+2P",
+              "manjari": "Manjari:wght@700",
+          }
+          for name, spec in fonts.items():
+              try:
+                  url = f"https://fonts.googleapis.com/css2?family={spec}&display=swap"
+                  req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/4.0"})
+                  css = urllib.request.urlopen(req, timeout=15).read().decode("utf-8")
+                  m = re.search(r"url\((https://[^)]+\.(?:ttf|otf))\)", css)
+                  if m:
+                      urllib.request.urlretrieve(m.group(1), f"app/src/main/assets/fonts/{name}.ttf")
+                      print(f"Downloaded {name}.ttf")
+                  else:
+                      print(f"Skipped {name}: no TTF URL")
+              except Exception as e:
+                  print(f"Skipped {name}: {e}")
+          EOF
+
+      - name: Build APK
+        id: build
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+            gradle --no-daemon assembleRelease
+            APK_SRC="app/build/outputs/apk/release/app-release.apk"
+            APK_OUT="Stickit-${TAG}.apk"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No release keystore secrets configured; building debug APK for testing."
+            gradle --no-daemon assembleDebug
+            APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
+            APK_OUT="Stickit-${TAG}-debug.apk"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+          cp "$APK_SRC" "$APK_OUT"
+          echo "apk=${APK_OUT}" >> "$GITHUB_OUTPUT"
+          ls -lh "$APK_OUT"
+
+      - name: Upload APK as Actions Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stickit-${{ steps.meta.outputs.tag }}-apk
+          path: ${{ steps.build.outputs.apk }}
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          APK="${{ steps.build.outputs.apk }}"
+          if [ "${{ steps.build.outputs.signed }}" = "true" ]; then
+            SIGN_NOTE='Release-signed APK.'
+          else
+            SIGN_NOTE='**Note:** Debug-signed test build (set `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` secrets to sign with your 1.0.0 release keystore for in-place upgrades).'
+          fi
+          BODY=$(cat <<EOF
+          ## What's new in ${TAG}
+          - Fresh yellow and black look with a floating rounded tab bar
+          - Sticker packs of 30 you can keep updating (existing stickers preserved as Pack 1)
+          - Dedicated Add text editor with 10 fonts
+          - 10 themes, including Material You (Android 12+)
+          - Optional Google sign-in placeholder & local ZIP backup/restore
+          - Explore screen with starter sticker templates
+          - Restyled Send to (WhatsApp, Story, DM, Save), Settings, Support, and update.json pop-up
+
+          ${SIGN_NOTE}
+          EOF
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+            gh release edit "$TAG" --title "Stickit ${TAG}" --notes "$BODY"
+          else
+            gh release create "$TAG" "$APK" \
+              --title "Stickit ${TAG}" \
+              --notes "$BODY" \
+              --target "$GITHUB_SHA" \
+              --latest
+          fi
