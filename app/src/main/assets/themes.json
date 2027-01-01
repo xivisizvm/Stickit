@@ -1,0 +1,66 @@
+{
+ "default": "Stickit",
+ "themes": [
+  {
+   "name": "Stickit",
+   "accent": "#FFC928",
+   "onAccent": "#17130A",
+   "bgStart": "#FFF1B8",
+   "bgEnd": "#FFF1B8"
+  },
+  {
+   "name": "Violet",
+   "accent": "#5B3DF5",
+   "bgStart": "#D5C6FF",
+   "bgEnd": "#FFD9EC"
+  },
+  {
+   "name": "Teal",
+   "accent": "#0F766E",
+   "bgStart": "#BDF0E6",
+   "bgEnd": "#E4F7C8"
+  },
+  {
+   "name": "Sunset",
+   "accent": "#C2410C",
+   "bgStart": "#FFD2B8",
+   "bgEnd": "#FFEBA8"
+  },
+  {
+   "name": "Rose",
+   "accent": "#BE185D",
+   "bgStart": "#FFC8DD",
+   "bgEnd": "#E9D5FF"
+  },
+  {
+   "name": "Ocean",
+   "accent": "#1D4ED8",
+   "bgStart": "#BFD9FF",
+   "bgEnd": "#C7F0FF"
+  },
+  {
+   "name": "Forest",
+   "accent": "#166534",
+   "bgStart": "#CDECC5",
+   "bgEnd": "#F1F0C4"
+  },
+  {
+   "name": "Crimson",
+   "accent": "#B91C1C",
+   "bgStart": "#FFCACA",
+   "bgEnd": "#FFE3C4"
+  },
+  {
+   "name": "Graphite",
+   "accent": "#374151",
+   "bgStart": "#DDE1E8",
+   "bgEnd": "#F3F0EA"
+  },
+  {
+   "name": "Material You",
+   "dynamic": true,
+   "minAndroid": 12,
+   "fallback": "Stickit"
+  }
+ ]
+}

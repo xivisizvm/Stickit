@@ -2,4 +2,17 @@
     <string name="app_name">Stickit</string>
     <!-- Paste your Meta app ID here to enable "Add to Instagram Story" -->
     <string name="meta_app_id"></string>
+    <!-- Update and announcement JSON hosted on main branch -->
+    <string name="update_json_url">https://raw.githubusercontent.com/xivisizvm/Stickit/main/update.json</string>
+    <!-- Support & community links (fill in before publishing 2.0.0) -->
+    <string name="discord_invite_url"></string>
+    <string name="upi_id"></string>
+    <string name="upi_payee_name">Stickit</string>
+    <string name="github_sponsors_url"></string>
+    <string name="polar_url"></string>
+    <string name="privacy_policy_url"></string>
+    <string name="feedback_email"></string>
+    <string name="share_app_url">https://github.com/xivisizvm/Stickit/releases/latest</string>
+    <!-- Google Sign-In OAuth 2.0 client ID (Web/Android client with package name & release SHA-1) -->
+    <string name="google_oauth_client_id"></string>
 </resources>
