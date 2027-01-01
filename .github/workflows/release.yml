@@ -88,21 +88,39 @@ jobs:
 
       - name: Build APK
         id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          if [ -n "${ANDROID_HOME:-}" ]; then
+            echo "sdk.dir=${ANDROID_HOME}" > local.properties
+          fi
           TAG="${{ steps.meta.outputs.tag }}"
+          set +e
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             export KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
-            gradle --no-daemon assembleRelease
+            gradle --no-daemon --stacktrace assembleRelease 2>&1 | tee build.log
+            STATUS=${PIPESTATUS[0]}
             APK_SRC="app/build/outputs/apk/release/app-release.apk"
             APK_OUT="Stickit-${TAG}.apk"
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
             echo "No release keystore secrets configured; building debug APK for testing."
-            gradle --no-daemon assembleDebug
+            gradle --no-daemon --stacktrace assembleDebug 2>&1 | tee build.log
+            STATUS=${PIPESTATUS[0]}
             APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
             APK_OUT="Stickit-${TAG}-debug.apk"
             echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+          set -e
+          if [ "$STATUS" -ne 0 ]; then
+            TAIL=$(grep -E '^e: |FAILURE:|What went wrong:|> |Caused by:|Execution failed' build.log | head -n 60)
+            if [ -z "$TAIL" ]; then
+              TAIL=$(tail -n 60 build.log)
+            fi
+            ERR_BODY=$(printf "### Build failed for %s\n\`\`\`\n%s\n\`\`\`\n" "$TAG" "$TAIL")
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" -f body="$ERR_BODY" || true
+            exit "$STATUS"
           fi
           cp "$APK_SRC" "$APK_OUT"
           echo "apk=${APK_OUT}" >> "$GITHUB_OUTPUT"
