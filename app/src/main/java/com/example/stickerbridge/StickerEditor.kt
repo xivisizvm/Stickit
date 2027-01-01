@@ -242,15 +242,15 @@ class StickerEditor(
         canvasView.tool = 2 // Allow dragging text right in preview
         page.addView(previewCard, LinearLayout.LayoutParams(-1, dp(210)).apply { topMargin = dp(14) })
 
-        val hint = uiText("Drag on preview to move text", 12f, palette.muted).apply {
+        val dragHint = uiText("Drag on preview to move text", 12f, palette.muted).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(6), 0, dp(4))
         }
-        page.addView(hint)
+        page.addView(dragHint)
 
         // Caption input pill
         val input = EditText(context).apply {
-            hint = "Your text (optional)"
+            this.hint = "Your text (optional)"
             setText(currentCaption)
             setTextColor(palette.ink)
             setHintTextColor(palette.muted)
