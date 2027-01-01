@@ -17,3 +17,7 @@ Put your Meta app ID in `app/src/main/res/values/strings.xml`.
 
 ## Not done yet
 Delete stickers, multiple packs, borders and text, sticker grid.
+
+## Updates
+🚀 Stickit 2.0.0 is coming!
+A remodeled look with easier navigation. Stay tuned 💛
